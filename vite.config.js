@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
@@ -5,7 +6,9 @@ import react from '@vitejs/plugin-react'
 // (https://<帳號>.github.io/<repo>/) 都能正確載入資源，不用寫死 repo 名稱。
 export default defineConfig({
   base: './',
-  plugins: [react()],
+  // JSX 編譯到 src/i18n/jsx-runtime.js：英文模式在那裡把畫面文字翻成英文（中文模式直接交給 React）
+  plugins: [react({ jsxImportSource: '@i18n' })],
+  resolve: { alias: { '@i18n': fileURLToPath(new URL('./src/i18n', import.meta.url)) } },
   server: {
     port: 5173,
     open: true,

@@ -14,6 +14,8 @@ import {
 } from 'echarts/components'
 import { LabelLayout } from 'echarts/features' // 座標軸標籤的 hideOverlap 要用
 import { CanvasRenderer } from 'echarts/renderers'
+import { useLang } from '../i18n/lang.js'
+import { localizeOption } from '../i18n/chartOption.js'
 
 echarts.use([
   LineChart,
@@ -67,6 +69,7 @@ export default function EChart({ option, height = 320, className = '', style, la
   const elRef = useRef(null)
   const chartRef = useRef(null)
   const [narrow, setNarrow] = useState(false)
+  const lang = useLang()
   const handlers = useRef(onEvents)
   handlers.current = onEvents
 
@@ -90,8 +93,8 @@ export default function EChart({ option, height = 320, className = '', style, la
 
   useEffect(() => {
     // notMerge = true：確保切換頁面/模式時不殘留舊系列
-    chartRef.current?.setOption(adaptLegend(option, narrow), true)
-  }, [option, narrow])
+    chartRef.current?.setOption(localizeOption(adaptLegend(option, narrow)), true)
+  }, [option, narrow, lang])
 
   const empty = !option || Object.keys(option).length === 0
   return (

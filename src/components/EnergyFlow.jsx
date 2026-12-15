@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { withUnit } from '../i18n/lang.js'
 
 /**
  * 能源即時流向圖（主頁面）
@@ -128,6 +129,7 @@ export default function EnergyFlow({ live, savings = null }) {
   const charging = charge > 0.02
   const discharging = discharge > 0.02
   const reverse = exp > 0.02
+  const [saved, yuan] = withUnit(savings ?? '—', ' 元')
 
   // 三條邊（依方向決定 from→to 與顏色）
   const edges = [
@@ -208,7 +210,7 @@ export default function EnergyFlow({ live, savings = null }) {
 
       <div className="flow-savings" role="group" aria-label="今日預估省下電費">
         <span className="fs-label">💰 今日預估省下電費</span>
-        <span className="fs-value">{savings == null ? '—' : savings}<small> 元</small></span>
+        <span className="fs-value">{saved}<small>{yuan}</small></span>
       </div>
     </div>
   )

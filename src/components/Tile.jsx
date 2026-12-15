@@ -1,8 +1,11 @@
+import { withUnit } from '../i18n/lang.js'
+
 /** 小型數字卡：標題 + 數值 + 單位（不放附註小字）。用電規劃與歷史紀錄頁共用。
  *
  *  color 只用在標題前的小色塊，數字一律用文字色。
  *  原本數字直接塗成能源色：日間模式淺底上，太陽能橘只有 1.7:1、省電費青綠 2.3:1，數字看不清楚。 */
 export default function Tile({ label, value, unit, color }) {
+  const [num, u] = withUnit(value, unit)
   return (
     <div className="panel tile" style={{ padding: '12px 14px', background: 'var(--bg-panel-2)' }}>
       <div className="muted tile-label">
@@ -18,9 +21,9 @@ export default function Tile({ label, value, unit, color }) {
           fontVariantNumeric: 'tabular-nums',
         }}
       >
-        {value}
+        {num}
         <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', marginLeft: 3 }}>
-          {unit}
+          {u}
         </span>
       </div>
     </div>

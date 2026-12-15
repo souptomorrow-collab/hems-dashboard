@@ -9,7 +9,7 @@
     "dev:host": "vite --host",
     "build": "vite build",
     "preview": "vite preview --host",
-    "check": "node scripts/check.mjs",
+    "check": "node scripts/check.mjs && node scripts/check_i18n.mjs",
     "hash-password": "node scripts/hash_password.mjs"
   },
   "dependencies": {

@@ -426,6 +426,23 @@ h1, h2, h3, h4 {
   background: var(--bg-elevated);
 }
 
+/* 語言切換鈕（中／EN）：外觀和旁邊的日夜切換鈕一樣，裡面是字不是圖示 */
+.lang-toggle { font-size: 12.5px; font-weight: 700; }
+
+/* 英文版：字比中文長的幾處放寬（<html lang> 由 src/i18n/lang.js 設定） */
+/* 中文字型的間隔號「·」佔一個全形字寬，英文版改用西文字型的 */
+@font-face {
+  font-family: "Latin Dot";
+  src: local("Segoe UI"), local("Helvetica Neue"), local("Roboto"), local("Arial");
+  unicode-range: U+00B7;
+}
+html[lang="en"] { --font: "Latin Dot", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+html[lang="en"] .brand .brand-text span { line-height: 1.3; white-space: normal; }
+html[lang="en"] .gantt.aligned td.dev-name { padding-left: 5px; padding-right: 3px; }
+html[lang="en"] .tl-name { width: 66px; }
+html[lang="en"] .tl-legend { margin-left: 76px; }
+html[lang="en"] .run-name { width: 96px; }
+
 /* 頁面三的最佳化目標標示。原本是三個可切換的分頁，
    現在只剩「電費最小化」一種，改成不可點的標籤 */
 .objective {
@@ -1540,6 +1557,7 @@ body {
   padding-inline: 16px;
 }
 .login-theme { position: absolute; top: 16px; right: 16px; }
+.login-lang { position: absolute; top: 16px; right: 60px; }
 .login-card {
   width: 100%;
   max-width: 380px;
@@ -1790,6 +1808,12 @@ body {
   .topbar-right > :not(.clock) { order: 3; }
   .topbar-right .badge.loc { display: none; }
   .theme-toggle { width: 32px; height: 32px; margin-left: auto; }
+  .lang-toggle { margin-left: 0; }
+  /* 頂端列第二列：季節、電價、日夜、語言、登出要排在同一列 */
+  html[lang="en"] .topbar { column-gap: 5px; }
+  html[lang="en"] .topbar-right .badge { padding-left: 7px; padding-right: 7px; font-size: 11px; }
+  html[lang="en"] .logout-btn { padding-left: 9px; padding-right: 9px; }
+  @media (max-width: 350px) { .topbar { column-gap: 5px; } }
   /* 管理員在手機上第二列已有季節切換與電價，再加角色徽章會擠到第三列；手機只留「登出」
      （管理員看得出來：分頁列多一個「系統資訊」） */
   .user-chip .badge { display: none; }

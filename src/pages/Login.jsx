@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { login } from '../lib/auth.js'
 import { useTheme, toggleTheme } from '../lib/theme.js'
+import { useLang, toggleLang, t } from '../i18n/lang.js'
 
 /**
  * 登入頁。
@@ -9,6 +10,7 @@ import { useTheme, toggleTheme } from '../lib/theme.js'
  */
 export default function Login() {
   const theme = useTheme()
+  const lang = useLang()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [remember, setRemember] = useState(false)
@@ -16,8 +18,8 @@ export default function Login() {
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    document.title = '登入｜家庭能源管理系統'
-  }, [])
+    document.title = t('登入｜家庭能源管理系統')
+  }, [lang])
 
   const submit = async (e) => {
     e.preventDefault()
@@ -44,6 +46,15 @@ export default function Login() {
         aria-label={theme === 'dark' ? '切換為日間模式' : '切換為夜間模式'}
       >
         {theme === 'dark' ? '☀️' : '🌙'}
+      </button>
+
+      <button
+        className="theme-toggle lang-toggle login-lang"
+        onClick={toggleLang}
+        title={lang === 'en' ? 'Switch to Chinese' : '切換為英文'}
+        aria-label={lang === 'en' ? 'Switch to Chinese' : '切換為英文'}
+      >
+        {lang === 'en' ? <span lang="zh-Hant" translate="no">中</span> : 'EN'}
       </button>
 
       <form className="login-card" onSubmit={submit} noValidate>

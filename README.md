@@ -186,6 +186,14 @@ UI 會重現這個行為。在第 *s* 格時：
 [`src/lib/charts.js`](src/lib/charts.js) 的 `applyChartTheme()` 換色，
 各頁圖表的 `useMemo` 相依陣列帶著 `useTheme()`，主題一換就重算。
 
+## 中英文切換
+
+頂端列和登入頁的「EN／中」按鈕，住戶和管理員都有。選擇記在這台裝置的瀏覽器，第一次開是中文。
+
+- 程式裡的文字一律寫中文，英文在 `src/i18n/dict.js`（中文 → 英文）。中文模式完全不經過翻譯。
+- 翻譯在顯示的那一刻才做：網頁文字在 `jsx-runtime.js`、圖表在 `chartOption.js`、匯出的 CSV 在 `lib/exportFile.js`。
+- 新增或改了中文，要在 `dict.js` 補上英文；`npm run check` 會列出沒翻到的句子，沒補完不會部署。
+
 ## 資料來源
 
 | 項目 | 來源 | 狀態 |
@@ -315,6 +323,7 @@ scripts/
   fetch_weather.py     ← 抓展示日期的台北 ERA5 天氣
   make_icons.py        ← 產生手機「加到主畫面」用的 PNG 圖示（public/icons/）
   check.mjs            ← npm run check：模擬引擎健全性檢查
+  check_i18n.mjs       ← npm run check：英文介面有沒有漏翻
 public/manifest.webmanifest ← 加到主畫面後以全螢幕 App 的樣子開啟
 public/data/           ← 匯出的快照（見 README.txt）
 src/

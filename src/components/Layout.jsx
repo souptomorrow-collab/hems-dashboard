@@ -6,6 +6,7 @@ import { fmtClock, fmtDate } from '../lib/format.js'
 import { getCurrentTier, isSummer, TIER_LABEL } from '../lib/tou.js'
 import { LOCATION } from '../lib/time.js'
 import { useTheme, toggleTheme } from '../lib/theme.js'
+import { useLang, toggleLang, t } from '../i18n/lang.js'
 import DemoBar from './DemoBar.jsx'
 import ErrorBoundary from './ErrorBoundary.jsx'
 import { useScenario, useScenarioDays, setSeason, SEASONS, DEFAULT_SEASON } from '../lib/scenario.js'
@@ -76,6 +77,7 @@ export default function Layout() {
   const tier = getCurrentTier(now) // 時鐘的日期就是展示月的今天（平常模式也是）
   const summer = isSummer(now)
   const theme = useTheme()
+  const lang = useLang()
   const [collapsed, setCollapsed] = useState(readCollapsed)
 
   // 網頁開著就每分鐘告訴本機的待命程式「有人在用」，它就會叫起、留著排程監看（在哪台電腦開網頁都一樣）。
@@ -142,8 +144,8 @@ export default function Layout() {
   }, [])
   // 瀏覽器分頁標題跟著頁面換，同時開好幾個分頁時才分得出來
   useEffect(() => {
-    document.title = `${meta.title}｜家庭能源管理系統`
-  }, [meta.title])
+    document.title = t(`${meta.title}｜家庭能源管理系統`)
+  }, [meta.title, lang])
 
   // 換頁時回到頂端：React Router 不會自己重設捲動位置，
   // 手機上從主頁面底部點分頁列切到其他頁，原本會停在新頁面的中間甚至底部
@@ -243,6 +245,14 @@ export default function Layout() {
               aria-label={theme === 'dark' ? '切換為日間模式' : '切換為夜間模式'}
             >
               {theme === 'dark' ? '☀️' : '🌙'}
+            </button>
+            <button
+              className="theme-toggle lang-toggle"
+              onClick={toggleLang}
+              title={lang === 'en' ? 'Switch to Chinese' : '切換為英文'}
+              aria-label={lang === 'en' ? 'Switch to Chinese' : '切換為英文'}
+            >
+              {lang === 'en' ? <span lang="zh-Hant" translate="no">中</span> : 'EN'}
             </button>
             <div className="user-chip" title={`已登入：${session?.username}`}>
               <span className={`badge role-${session?.role}`}>{session?.label}</span>

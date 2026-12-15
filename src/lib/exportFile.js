@@ -2,6 +2,7 @@
    匯出：CSV 下載 與 列印成 PDF
    ============================================================ */
 import { getInstanceByDom } from 'echarts/core'
+import { t } from '../i18n/lang.js'
 
 /**
  * 物件陣列 → CSV 字串。
@@ -11,7 +12,7 @@ import { getInstanceByDom } from 'echarts/core'
 export function toCsv(rows, cols) {
   const esc = (v) => {
     if (v == null) return ''
-    const s = String(v)
+    const s = t(String(v)) // 表頭與「尖峰」「合計」這類文字跟著介面語言
     // 值裡有逗號、引號或換行才需要包引號；引號本身要重複一次
     return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
   }
@@ -31,7 +32,7 @@ export function downloadCsv(filename, csv) {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = filename
+  a.download = t(filename)
   document.body.appendChild(a)
   a.click()
   a.remove()
