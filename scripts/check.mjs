@@ -11,6 +11,7 @@
      6. 排程組的排程（schedule.json）：用排程時的負載與太陽能執行，結果要和排程一致；
         只套用在電價相符的日子（週末不套用）
      7. 登入頁帶入的密碼和 auth.js 的雜湊對得上（改了密碼沒一起改，展示時會登不進去）
+     8. 主頁面「實時控制（每秒）」逐秒重算的結果和實時運轉紀錄一致（控制公式改了沒一起改，就會對不上）
    資料用 public/data 的快照（和網頁同一份），不需要連資料庫。有任何一項不過就回傳錯誤碼 1。
    ============================================================ */
 import { createHash } from 'node:crypto'
@@ -179,6 +180,29 @@ const { ACCOUNTS } = await lib('auth.js')
 console.log('\n[登入]')
 check('登入頁帶入的帳號密碼可以登入', ACCOUNTS.every((a) => createHash('sha256').update(a.salt + a.password, 'utf8').digest('hex') === a.hash),
   ACCOUNTS.map((a) => a.label).join('、'))
+
+// ---- 8. 每秒控制 ----
+console.log('\n[實時控制（每秒）]')
+const { simulateSlot } = await lib('secControl.js')
+const ops = Object.fromEntries(readJson('operation.json').days.map((d) => [d.date, d]))
+let slots = 0
+let maxKw = 0
+let maxErr = 0
+for (const [date, op] of Object.entries(ops)) {
+  const rt = readJson(`realtime/${date}.json`)
+  const dayPlans = readJson(`plans/${date}.json`).plans
+  const prev = ops[new Date(Date.parse(date) - 864e5).toISOString().slice(0, 10)]
+  for (let s = 0; s < SLOTS_PER_DAY; s++) {
+    const dev = Object.entries(op.devices ?? {}).reduce((a, [id, on]) => a + (on[s] ? (RATED_KW[id] ?? 0) : 0), 0)
+    const soc0 = s ? op.soc_pct[s - 1] / 100 : prev ? prev.soc_pct[95] / 100 : 0.15
+    const { stats } = simulateSlot({ load: rt.load_kw, pv: rt.pv_kw, slot: s, upto: s * 900 + 899, dev, target: dayPlans[s].batt_kw[0], soc0 })
+    maxKw = Math.max(maxKw, Math.abs(stats.battAvg - op.batt_kw[s]))
+    maxErr = Math.max(maxErr, Math.abs(stats.err - op.err_kwh[s]))
+    slots++
+  }
+}
+check('每格電池平均功率、累計誤差和實時運轉紀錄一致', slots > 0 && maxKw < 0.02 && maxErr < 0.005,
+  `${Object.keys(ops).length} 天 ${slots} 格，最大差 ${maxKw.toFixed(3)} kW、${maxErr.toFixed(4)} 度`)
 
 console.log(failed ? `\n有 ${failed} 項沒有通過` : '\n全部通過')
 process.exit(failed ? 1 : 0)

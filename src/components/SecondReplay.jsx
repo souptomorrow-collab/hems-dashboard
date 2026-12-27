@@ -18,12 +18,12 @@ import { simulateSlot } from '../lib/secControl.js'
    看得到的事：電池貼著排程目標、累計誤差慢慢補回；太陽能多出負載時電池當秒多吸收、電網購電不低於 0（防逆送）；
    電池充滿才棄光；負載的秒級跳動由電網承擔。下面一排是這一格到目前為止的統計。
 
-   電池、電網、棄光是網頁照排程組的 step_1sec_control 逐秒重算的（lib/secControl.js），輸入都是網頁拿得到的：
+   電池、電網、棄光是網頁照實時運轉層的每秒控制逐秒重算的（lib/secControl.js），輸入都是網頁拿得到的：
      每秒負載與太陽能：public/data/realtime/YYYY-MM-DD.json（兩個展示月每天一檔，跟著網站部署，不經過資料庫——
        秒級一年 3,150 萬筆，免費資料庫放不下）；可轉移設備照實際開機時間（operation 的 devices）× 額定功率加上去
      本格排程目標：該格重排計畫的第 1 格（/plans?date=，tag=rolling）
-     上一格結束的電量與累計誤差：實時運轉紀錄（/operation 的 soc_pct、err_kwh）
-   和資料庫的實時運轉紀錄比對過：每格平均最大差約 0.02 kW。
+     上一格結束的電量：實時運轉紀錄（/operation 的 soc_pct）；累計誤差每格從 0 算起
+   和資料庫的實時運轉紀錄比對過（兩個展示月）：每格平均最大差約 0.003 kW（npm run check 會檢查）。
 
    重播一律跟著時鐘走，日期固定在「今天」（展示月的日子）：
      一般模式＝真實時間，每秒前進一秒；展示模式＝展示時鐘的時刻，速度在上方的展示列調。
@@ -61,7 +61,7 @@ export default function SecondReplay() {
   const { today: day } = useScenarioDays() // 一般模式＝今天對到的展示日；展示模式＝播放中的那一天
   const [data, setData] = useState(null)
   const [plan, setPlan] = useState(null)    // 日前排程（只在沒有實時紀錄時拿來估設備開機）
-  const [ops, setOps] = useState(null)      // 實時運轉紀錄（依日期）：設備開機、每格結束的電量與累計誤差
+  const [ops, setOps] = useState(null)      // 實時運轉紀錄（依日期）：設備開機、每格結束的電量
   const [plans, setPlans] = useState(null)  // 這一天每 15 分鐘重排的計畫：第 1 格＝那一格的排程目標
   const [err, setErr] = useState(null)
   // 時刻：展示模式跟著展示時鐘；一般模式跟著真實時間，每秒更新
@@ -108,11 +108,11 @@ export default function SecondReplay() {
     return out
   }, [plan, op])
 
-  // 每一格的起始狀態：上一格結束的電量與累計誤差（第 1 格接前一天最後一格；月初沒有前一天＝15%、0）
-  const startOf = (s) => {
-    if (s > 0 && op) return { soc0: op.soc_pct[s - 1] / 100, err0: op.err_kwh?.[s - 1] ?? 0 }
-    if (s === 0 && prevOp) return { soc0: prevOp.soc_pct[95] / 100, err0: prevOp.err_kwh?.[95] ?? 0 }
-    return { soc0: 0.15, err0: 0 }
+  // 每一格的起始電量：上一格結束的電量（第 1 格接前一天最後一格；月初沒有前一天＝15%）
+  const startSoc = (s) => {
+    if (s > 0 && op) return op.soc_pct[s - 1] / 100
+    if (s === 0 && prevOp) return prevOp.soc_pct[95] / 100
+    return 0.15
   }
   const targetOf = (s) => plans?.[s]?.batt_kw?.[0] ?? op?.batt_kw?.[s] ?? 0
 
@@ -123,7 +123,7 @@ export default function SecondReplay() {
     const v = { x: [], batt: [], tgt: [], grid: [], net: [], curt: [], cur: null }
     for (let s = Math.floor(lo / 900); s <= Math.floor(sec / 900); s++) {
       const target = targetOf(s)
-      const r = simulateSlot({ load: data.load_kw, pv: data.pv_kw, slot: s, upto: sec, dev: devKw[s], target, ...startOf(s) })
+      const r = simulateSlot({ load: data.load_kw, pv: data.pv_kw, slot: s, upto: sec, dev: devKw[s], target, soc0: startSoc(s) })
       for (let i = 0; i < r.batt.length; i++) {
         const t = r.t0 + i
         if (t < lo) continue
