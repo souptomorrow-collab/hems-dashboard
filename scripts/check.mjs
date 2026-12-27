@@ -10,8 +10,10 @@
      5. 14 天 ERA5 天氣都轉得出來，天空狀況與實際日照一致
      6. 排程組的排程（schedule.json）：用排程時的負載與太陽能執行，結果要和排程一致；
         只套用在電價相符的日子（週末不套用）
+     7. 登入頁帶入的密碼和 auth.js 的雜湊對得上（改了密碼沒一起改，展示時會登不進去）
    資料用 public/data 的快照（和網頁同一份），不需要連資料庫。有任何一項不過就回傳錯誤碼 1。
    ============================================================ */
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -172,6 +174,11 @@ for (const d of showDays) {
 check('有天氣的日子都在歷史紀錄裡', showDays.length === Object.keys(wx.days).length,
   `天氣 ${Object.keys(wx.days).length} 天、對得上歷史紀錄 ${showDays.length} 天（歷史紀錄共 ${hist.days.length} 天）`)
 check('白天的晴／陰標籤和實際發電一致', mismatch === 0, `不一致 ${mismatch} 格`)
+
+const { ACCOUNTS } = await lib('auth.js')
+console.log('\n[登入]')
+check('登入頁帶入的帳號密碼可以登入', ACCOUNTS.every((a) => createHash('sha256').update(a.salt + a.password, 'utf8').digest('hex') === a.hash),
+  ACCOUNTS.map((a) => a.label).join('、'))
 
 console.log(failed ? `\n有 ${failed} 項沒有通過` : '\n全部通過')
 process.exit(failed ? 1 : 0)

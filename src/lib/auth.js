@@ -2,9 +2,8 @@
    登入與角色（住戶／管理員）
 
    ⚠️ 這是前端登入，只用來區分畫面，不是資安保護：
-   網站放在 GitHub Pages、沒有後端，帳密只能寫在前端程式裡。這裡只存「鹽＋密碼」的
-   SHA-256 雜湊，原始碼看不到密碼本身；但懂技術的人仍可改瀏覽器儲存的登入狀態繞過，
-   短密碼的雜湊也猜得出來，public/data 的資料檔更是直接就能下載。
+   網站放在 GitHub Pages、沒有後端，帳密只能寫在前端程式裡。為了展示方便，登入頁選角色就會帶入
+   帳號密碼（password 欄位），所以打開網站的人都能用這兩個帳號登入。
    要真的保護資料，得另外架後端做帳號驗證，並把資料改由後端提供。
 
    修改或新增帳號：npm run hash-password -- <帳號> <密碼>，把印出的那一行貼到 ACCOUNTS。
@@ -15,8 +14,8 @@
 import { useSyncExternalStore } from 'react'
 
 export const ACCOUNTS = [
-  { username: 'resident', role: 'resident', label: '住戶', salt: 'e0d292d4b951ebec9a84a036', hash: 'ce4b4c2272a7b39bbf9a64c9027deaca58921f0a25d3579c50e2f841e36de312' },
-  { username: 'admin', role: 'admin', label: '管理員', salt: '67be99a185bc72eab51009f7', hash: '96ae723698409959eeb33962887811d513d6cdb9542440544e165db705b74bb9' },
+  { username: 'resident', role: 'resident', label: '住戶', password: 'hems-home', salt: 'e0d292d4b951ebec9a84a036', hash: 'ce4b4c2272a7b39bbf9a64c9027deaca58921f0a25d3579c50e2f841e36de312' },
+  { username: 'admin', role: 'admin', label: '管理員', password: 'hems-admin-1151', salt: '67be99a185bc72eab51009f7', hash: '96ae723698409959eeb33962887811d513d6cdb9542440544e165db705b74bb9' },
 ]
 
 const KEY = 'hems-session'

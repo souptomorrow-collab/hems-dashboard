@@ -36,7 +36,6 @@ export const DICT = {
   '帳號': 'Username',
   '密碼': 'Password',
   '在這台裝置保持登入 30 天': 'Keep me logged in on this device for 30 days',
-  '帳號由系統管理者提供': 'Accounts are provided by the administrator',
   '請輸入帳號和密碼': 'Enter your username and password',
   '帳號或密碼不正確': 'Incorrect username or password',
   '這個環境無法驗證密碼，請改用 https 網址開啟網站': 'Passwords cannot be verified here. Open the site with its https address',

@@ -1,18 +1,19 @@
 import { useEffect, useState } from 'react'
-import { login } from '../lib/auth.js'
+import { login, ACCOUNTS } from '../lib/auth.js'
 import { useTheme, toggleTheme } from '../lib/theme.js'
 import { useLang, toggleLang, t } from '../i18n/lang.js'
 
 /**
  * 登入頁。
- * 帳號由管理者提供，分「住戶」「管理員」兩種角色，登入後看到的畫面不同（見 lib/auth.js）。
+ * 分「住戶」「管理員」兩種角色，登入後看到的畫面不同（見 lib/auth.js）。
+ * 展示時不用記帳密：選角色就帶入那個帳號的帳號密碼，按登入（或 Enter）即可；一打開先選住戶。
  * 這是前端檢查，只用來區分畫面，不是資安保護。
  */
 export default function Login() {
   const theme = useTheme()
   const lang = useLang()
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
+  const [username, setUsername] = useState(ACCOUNTS[0].username)
+  const [password, setPassword] = useState(ACCOUNTS[0].password)
   const [remember, setRemember] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -20,6 +21,12 @@ export default function Login() {
   useEffect(() => {
     document.title = t('登入｜家庭能源管理系統')
   }, [lang])
+
+  const pick = (acc) => {
+    setUsername(acc.username)
+    setPassword(acc.password)
+    setError('')
+  }
 
   const submit = async (e) => {
     e.preventDefault()
@@ -71,6 +78,22 @@ export default function Login() {
           <p className="login-sub">基於發電量與負載預測之家庭能源管理系統</p>
         </div>
 
+        {/* 用原生 radio：方向鍵可切換，選完直接按 Enter 就會送出表單 */}
+        <div className="login-roles" role="radiogroup" aria-label="角色">
+          {ACCOUNTS.map((a) => (
+            <label key={a.username} className={username === a.username ? 'active' : ''}>
+              <input
+                type="radio"
+                name="role"
+                className="sr-only"
+                checked={username === a.username}
+                onChange={() => pick(a)}
+              />
+              {a.label}
+            </label>
+          ))}
+        </div>
+
         <label className="login-field" htmlFor="login-username">
           <span>帳號</span>
           <input
@@ -79,7 +102,6 @@ export default function Login() {
             autoComplete="username"
             autoCapitalize="none"
             spellCheck={false}
-            autoFocus
             value={username}
             onChange={(e) => setUsername(e.target.value)}
           />
@@ -109,11 +131,9 @@ export default function Login() {
 
         {error && <p className="login-error" role="alert">{error}</p>}
 
-        <button className="btn primary login-submit" type="submit" disabled={busy}>
+        <button className="btn primary login-submit" type="submit" disabled={busy} autoFocus>
           {busy ? '登入中…' : '登入'}
         </button>
-
-        <p className="login-note">帳號由系統管理者提供</p>
       </form>
     </div>
   )
