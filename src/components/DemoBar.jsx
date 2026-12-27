@@ -2,7 +2,7 @@
    展示模式控制列
 
    期末口試沒辦法站在台上等一整個月，這條列子把展示月加速播完：
-   從月初 00:00 開始，一天接一天播到月底（預設 15 分鐘 = 1 秒；1 天/10 秒約 5 分鐘播完整月）。
+   從展示日的隔天（7/20、1/12）00:00 開始，一天接一天播到月底（預設 30 分鐘 = 1 秒）；要看整個月按 ⟲ 從月初播。
    它只負責操作 lib/demoClock.js 的虛擬時鐘，畫面本身不特別處理——整個 UI 的即時區塊都是由時鐘推導的，
    時鐘一加速，能源流向、KPI、設備開關、尖離峰標示就一起動起來；換天時各頁換成那一天的資料，
    用電規劃能調整的隔日也跟著走。
@@ -44,17 +44,17 @@ const WATCH_URL = 'hems-watch://start'
 /* 每一頁都是同一條完整的控制列（2026-09-24 起；原本用電規劃、歷史紀錄、系統資訊是少了時段與倍速的精簡版）。
    keys：要不要接鍵盤快捷鍵——只有主頁面要（歷史紀錄的 ← → 是前後一天，兩個會打架）。
    startPaused：在這頁按「展示模式」時先不播（用電規劃頁：拖甘特圖時隔日才不會跟著換掉）。
-   用電規劃頁進去時播放會先暫停（Planning.jsx），拖甘特圖時隔日才不會跟著換掉，要繼續按 ▶ */
+   用電規劃頁進去時時間會先停住（Planning.jsx），離開那頁就自動繼續，不用按 ▶ */
 export default function DemoBar({ keys = false, startPaused = false }) {
   const demo = useDemoClock()
   const speed = SPEEDS.find((s) => s.key === demo.speed) ?? SPEEDS[0]
   const { season } = useScenario()
   const { today } = useScenarioDays()
   const show = (SEASONS.find((s) => s.key === season) ?? SEASONS[0]).dataset
-  const month = `2010 年 ${+show.slice(5, 7)} 月`
   const days = monthLengthOf(season)
   const monthStart = `${show.slice(0, 7)}-01`
   const monthEnd = `${show.slice(0, 7)}-${p2(days)}`
+  const startDay = +show.slice(8, 10) // 展示日的隔天是月內第幾天（0 起）
 
   // 本機排程程式的狀態：平常每 10 秒查一次，剛叫過的一分鐘內每 3 秒查一次
   const [watcher, setWatcher] = useState(null) // null＝不知道（沒有後端 API 或讀不到）
@@ -74,14 +74,14 @@ export default function DemoBar({ keys = false, startPaused = false }) {
     if (!watcher?.agent) window.location.href = WATCH_URL
     setLaunchedAt(Date.now())
   }
-  // 開啟展示模式：從月初開始（startPaused 的頁面先不播）。「還在展示」的訊號由 Layout 每分鐘送，
+  // 開啟展示模式：從展示日的隔天開始（startPaused 的頁面先不播）。「還在展示」的訊號由 Layout 每分鐘送，
   // 待命程式收到就叫起監看程式；這裡只是接下來一分鐘查快一點，狀態早點變成「運作中」
   const onPower = () => {
     if (demo.enabled) {
       stopDemo()
       return
     }
-    startDemo({ days, day: 0, play: !startPaused })
+    startDemo({ days, day: startDay, play: !startPaused })
     setLaunchedAt(Date.now())
   }
   const watchChip = watcher && (
@@ -179,7 +179,7 @@ export default function DemoBar({ keys = false, startPaused = false }) {
       <button
         className={`demo-power ${demo.enabled ? 'on' : ''}`}
         onClick={onPower}
-        title={demo.enabled ? '關閉展示模式，回到真實時間' : `開啟展示模式：從 ${md(monthStart)} 起播完 ${month}`}
+        title={demo.enabled ? '關閉展示模式，回到真實時間' : `開啟展示模式：從 ${md(`${show.slice(0, 8)}${p2(startDay + 1)}`)} 開始播放`}
       >
         {demo.enabled ? '⏹ 結束展示' : '▶ 展示模式'}
       </button>

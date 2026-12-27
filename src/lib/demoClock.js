@@ -3,7 +3,8 @@
 
    期末展示時沒辦法真的站在台上等一天，所以把時間加速播放。
    時鐘以「秒」為單位前進，速度可以選：
-     15 分鐘 = 1 秒（預設）  一天 96 秒，看排程一整天的運作
+     30 分鐘 = 1 秒（預設）  一天 48 秒，上台不用暫停，一分鐘左右講得完一整天
+     15 分鐘 = 1 秒          一天 96 秒，看排程一整天的運作
      1 分鐘 = 1 秒           一格 15 秒，看得到實時層逐秒怎麼跟著實際負載修正（實時控制（每秒）跟著這個時鐘走）
    15 分鐘＝1 秒時，一格裡 900 秒的實時控制被擠進 1 秒，只看得到 15 分鐘平均；
    要講實時層就切到慢速。
@@ -14,7 +15,8 @@
    能源流向、KPI 卡、尖離峰標示、設備開關狀態就會全部跟著跑，
    不會有「展示用的假畫面」和「真的畫面」兩套邏輯需要同步。
 
-   播放整個展示月：從月初 00:00 開始，播到 23:59:59 就進到下一天，播完最後一天就停；
+   按下展示模式從展示日的隔天 00:00 開始（7/20、1/12：歷史紀錄一打開就有「昨天」，過去 24 小時也有資料），
+   播到 23:59:59 就進到下一天，播完展示月最後一天就停；
    停在月底時再按繼續（▶ 或空白鍵）就從月初重播。
    day 是月內第幾天（0 起），日期由 scenario.js 的 todayOf() 換成資料集日期；
    今天跟著播放走，用電規劃能調整的隔日也跟著走。
@@ -35,15 +37,17 @@ export const SPEEDS = [
   { key: 60, label: '1 分/秒', hint: '1 分鐘 = 1 秒：一格 15 秒、一天 24 分鐘，看得到實時層逐秒控制' },
   { key: 300, label: '5 分/秒', hint: '5 分鐘 = 1 秒：一格 3 秒、一天約 5 分鐘' },
   { key: 900, label: '15 分/秒', hint: '15 分鐘 = 1 秒：一天 96 秒，看排程一整天的運作' },
+  { key: 1800, label: '30 分/秒', hint: '30 分鐘 = 1 秒：一天 48 秒，上台展示用' },
   { key: 3600, label: '1 時/秒', hint: '1 小時 = 1 秒：一天 24 秒' },
   { key: 8640, label: '1 天/10 秒', hint: '一天 10 秒：整個月約 5 分鐘播完' },
 ]
-const DEFAULT_SPEED = 900
+const DEFAULT_SPEED = 1800
 
 let state = { enabled: false, playing: false, day: 0, days: 31, sec: 0, slot: 0, speed: DEFAULT_SPEED }
 const listeners = new Set()
 let timer = null
 let carry = 0 // 不足 1 秒的餘數，換速度時不會跳動
+let held = false // 用電規劃頁先停住時間（離開就自動繼續）；自己按暫停的不算
 
 function emit() {
   state = { ...state } // useSyncExternalStore 靠參考變化判斷更新
@@ -97,13 +101,15 @@ export function getDemo() {
   return state
 }
 
-/** 開啟展示模式：從月初（第 day 天）00:00 開始。days＝這個月有幾天；play＝要不要馬上開始播 */
+/** 開啟展示模式：從月內第 day 天（0 起）00:00 開始。days＝這個月有幾天；play＝要不要馬上開始播
+    （false＝在用電規劃頁開的，時間先停住，離開那頁就開始跑） */
 export function startDemo({ days = 31, day = 0, play = true } = {}) {
   state.enabled = true
   state.days = days
   state.day = Math.max(0, Math.min(days - 1, day))
   setSec(0)
   state.playing = play
+  held = !play
   play ? startTimer() : stopTimer()
   emit()
 }
@@ -113,6 +119,7 @@ export function stopDemo() {
   stopTimer()
   state.enabled = false
   state.playing = false
+  held = false
   emit()
 }
 
@@ -133,8 +140,30 @@ export function togglePlay() {
     state.day = 0
     setSec(0)
   }
+  held = false
   state.playing = !state.playing
   state.playing ? startTimer() : stopTimer()
+  emit()
+}
+
+/** 進用電規劃頁：播放中就先停住時間（調整時隔日才不會跟著換掉）。
+    lockSlot＝當天規劃截止的那一格：已經過了就先進到隔天 00:00，不然停在鎖住的時段，什麼都不能調 */
+export function holdDemo(lockSlot = SLOTS_PER_DAY) {
+  if (!state.enabled || !state.playing) return
+  if (state.slot >= lockSlot) seekDemoDay(state.day + 1)
+  state.playing = false
+  held = true
+  stopTimer()
+  emit()
+}
+
+/** 離開用電規劃頁：剛才是自動停住的就繼續播（自己按暫停的維持暫停） */
+export function releaseDemo() {
+  if (!state.enabled || !held) return
+  held = false
+  if (state.playing || atMonthEnd()) return
+  state.playing = true
+  startTimer()
   emit()
 }
 

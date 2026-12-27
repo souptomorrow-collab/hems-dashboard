@@ -8,7 +8,7 @@ import DevicePrefs from '../components/DevicePrefs.jsx'
 import { loadPrefs, savePrefs } from '../api/prefs.js'
 import { useScenario, getScenario, useScenarioDays } from '../lib/scenario.js'
 import { cached, fetchSchedules, SCHEDULES_REFRESHED } from '../api/forecastData.js'
-import { useDemoEnabled, useDemoDay, getDemo, togglePlay } from '../lib/demoClock.js'
+import { useDemoEnabled, useDemoDay, holdDemo, releaseDemo } from '../lib/demoClock.js'
 import { useCurrentSlot } from '../hooks/useClock.js'
 import { useIsAdmin } from '../lib/auth.js'
 import { useDataRevision } from '../hooks/useDataRevision.js'
@@ -82,9 +82,10 @@ export default function Planning() {
   const planRef = useRef(null) // 最新一次重算的結果（送出時記成基準；重算是非同步的）
   planRef.current = plan
 
-  // 展示模式播放中進到這頁先暫停：拖甘特圖時隔日不會跟著播放換掉，調整完到上方按 ▶ 繼續
+  // 展示模式播放中進到這頁先停住時間：拖甘特圖時隔日不會跟著播放換掉；離開這頁就自動繼續播
   useEffect(() => {
-    if (getDemo().enabled && getDemo().playing) togglePlay()
+    holdDemo(PLAN_CUTOFF_SLOT)
+    return releaseDemo
   }, [])
   const [reload, setReload] = useState(0)
   // 送出後，等本機把隔日照這一版設定重排：{ stamp＝這次設定的版本, day＝送出的那天（null＝整個換掉） }
