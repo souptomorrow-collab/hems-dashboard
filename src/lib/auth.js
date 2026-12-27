@@ -49,6 +49,21 @@ function readSession() {
   return null
 }
 
+/** 簡報第 9 頁「現場操作」的連結帶 ?demo=1：點開就是管理員的主頁面，不用在台上登入。
+    登入頁本來就會帶入密碼、誰都進得來，這裡只是少按兩下；只在這個分頁有效，關掉就登出。
+    讀完把 ?demo=1 從網址拿掉，之後按登出、重新整理都和平常一樣 */
+function openFromSlides() {
+  try {
+    if (new URLSearchParams(location.search).get('demo') !== '1') return
+    history.replaceState(null, '', location.pathname + location.hash)
+    const acc = ACCOUNTS.find((a) => a.role === 'admin')
+    sessionStorage.setItem(KEY, JSON.stringify({ username: acc.username, role: acc.role, expires: null }))
+  } catch {
+    // 非瀏覽器環境，或封鎖網站資料：照平常走登入頁
+  }
+}
+
+openFromSlides()
 let current = readSession()
 
 function emit() {
