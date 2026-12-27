@@ -85,11 +85,12 @@ export default function DemoBar({ keys = false, startPaused = false }) {
     startDemo({ days, day: startDay, play: !startPaused })
     setLaunchedAt(Date.now())
   }
-  // 展示時按過「重排」、輪到那天：本機正在重排，直接說排到哪裡了（23:45 先排隔日的計畫，過了午夜逐格重排）
+  // 展示時按過「重排」、輪到那天：直接說排到哪裡了（23:45 先排隔日的計畫，過了午夜走到哪一格重排哪一格）
   const run = useDemoRun()
   const runChip = demo.enabled && run && run.state !== 'done' && (
     <span className={`watch-chip ${run.state === 'running' ? 'busy' : 'off'}`} role="status">
       {run.state === 'skipped' ? `本機沒有回應：${md(run.date)} 照原本的排程`
+        : run.planned && run.date > today ? `${md(run.date)} 的計畫已排好`
         : run.planned ? `正在重排 ${md(run.date)}（${run.n}／${SLOTS_PER_DAY} 格）` : `正在排 ${md(run.date)} 的計畫…`}
     </span>
   )

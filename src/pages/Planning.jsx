@@ -5,7 +5,7 @@ import Tile from '../components/Tile.jsx'
 import { fetchPlanning, recomputeSchedule, fetchRolling } from '../api/client.js'
 import { DEVICES, COLORS, slotToTime } from '../lib/constants.js'
 import DevicePrefs from '../components/DevicePrefs.jsx'
-import { loadPrefs, savePrefs } from '../api/prefs.js'
+import { loadPrefs, savePrefs, pingDemo } from '../api/prefs.js'
 import { useScenario, getScenario, useScenarioDays } from '../lib/scenario.js'
 import { cached, fetchSchedules, SCHEDULES_REFRESHED } from '../api/forecastData.js'
 import { useDemoEnabled, useDemoDay, holdDemo, releaseDemo } from '../lib/demoClock.js'
@@ -130,8 +130,15 @@ export default function Planning() {
     }
     window.addEventListener(SCHEDULES_REFRESHED, onRefreshed)
     arm()
-    // 換到已經重排好的日子：快取裡的排程已是新的（這次載入就是新設定），不用再等
-    cached('schedule', fetchSchedules).then((s) => on && done(s) && setAwaiting(null)).catch(() => {})
+    // 快取裡的排程已經是新的，不用再等：換到重排好的日子，這次載入就是新設定；
+    // 截止的當下已經排好了，這頁載入的還是舊的，要重新載入
+    cached('schedule', fetchSchedules).then((s) => {
+      if (!on || !done(s)) return
+      setAwaiting(null)
+      if (awaiting.day !== planDay) return
+      setScheduledDay(planDay)
+      setReload((n) => n + 1)
+    }).catch(() => {})
     return () => {
       on = false
       clearTimeout(timer)
@@ -275,6 +282,7 @@ export default function Planning() {
     const starts = est
     setSending(true)
     const r = await savePrefs(toPrefs(c), planDay, m)
+    if (r.saved === 'demo') pingDemo() // 請本機先把程式和資料準備好，時鐘到 23:45 就能馬上排
     setSending(false)
     if (r.saved === 'cloud' || r.saved === 'demo') {
       setSent(condKey(c))

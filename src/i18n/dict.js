@@ -97,6 +97,7 @@ export const DICT = {
   '本機排程：待命中': 'Local scheduler: on standby',
   '本機排程：沒有在跑': 'Local scheduler: not running',
   '本機排程：重算中': 'Local scheduler: recomputing',
+  '{0} 的計畫已排好': 'The plan for {0} is ready',
   '正在排 {0} 的計畫…': 'Planning {0}…',
   '正在重排 {0}（{1n}／{2n} 格）': 'Re-planning {0} ({1}/{2} slots)',
   '本機沒有回應：{0} 照原本的排程': 'No reply from the local scheduler: {0} uses the original schedule',

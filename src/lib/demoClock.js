@@ -18,8 +18,7 @@
    按下展示模式從展示日的隔天 00:00 開始（7/20、1/12：歷史紀錄一打開就有「昨天」，過去 24 小時也有資料），
    播到 23:59:59 就進到下一天，播完展示月最後一天就停；
    停在月底時再按繼續（▶ 或空白鍵）就從月初重播。
-   展示時按過「重排」的日子要等本機真的重排（api/demoRuns.js）：時鐘每次前進或跳轉都先問 gate，
-   還沒算到的地方就停在算好的位置等（state.waiting＝要去的地方），算好了自動接著走。
+   展示時按過「重排」也不會停下來等：本機在背後算，算好了才換上（api/demoRuns.js）。
    day 是月內第幾天（0 起），日期由 scenario.js 的 todayOf() 換成資料集日期；
    今天跟著播放走，用電規劃能調整的隔日也跟著走。
 
@@ -45,7 +44,7 @@ export const SPEEDS = [
 ]
 const DEFAULT_SPEED = 900
 
-let state = { enabled: false, playing: false, day: 0, days: 31, sec: 0, slot: 0, speed: DEFAULT_SPEED, waiting: null }
+let state = { enabled: false, playing: false, day: 0, days: 31, sec: 0, slot: 0, speed: DEFAULT_SPEED }
 const listeners = new Set()
 let timer = null
 let carry = 0 // 不足 1 秒的餘數，換速度時不會跳動
@@ -56,32 +55,8 @@ function emit() {
   listeners.forEach((fn) => fn())
 }
 
-/** gate(from, to)：可以走就回 null，要等重排就回 { day, sec }＝停在哪裡。由 api/demoRuns.js 設定 */
-let gate = null
-export function setDemoGate(fn) {
-  gate = fn
-}
-
-/** 走到（jump＝跳到）第 day 天第 sec 秒；要等重排的就先停在能停的地方，記著要去哪 */
-function goTo(day, sec, jump) {
-  const hold = gate?.({ day: state.day, sec: state.sec }, { day, sec }) ?? null
-  state.waiting = hold ? { day, sec, jump } : null
-  state.day = hold ? hold.day : day
-  state.sec = hold ? hold.sec : sec
-  state.slot = Math.floor(state.sec / SLOT_S)
-}
-
-/** 本機又算好幾格（或放棄了）：在等的話看看能不能走了。跳轉的直接跳過去，播放中的接著往前走 */
-export function demoGateChanged() {
-  const w = state.waiting
-  if (!state.enabled || !w) return
-  if (w.jump) goTo(w.day, w.sec, true)
-  else if (!gate?.({ day: state.day, sec: state.sec }, w)) state.waiting = null
-  emit()
-}
-
 /** 設定「從今天 00:00 起的第幾秒」：超過一天就進到下一天、小於 0 就回前一天；播完最後一天就停在月底 */
-function setSec(s, jump = true) {
+function setSec(s) {
   s = Math.floor(s)
   let day = state.day + Math.floor(s / DAY_S)
   let sec = ((s % DAY_S) + DAY_S) % DAY_S
@@ -94,7 +69,9 @@ function setSec(s, jump = true) {
     day = 0
     sec = 0
   }
-  goTo(day, sec, jump)
+  state.day = day
+  state.sec = sec
+  state.slot = Math.floor(sec / SLOT_S)
 }
 
 function stopTimer() {
@@ -113,14 +90,10 @@ function startTimer() {
     const t = performance.now()
     carry += ((t - last) / 1000) * state.speed
     last = t
-    if (state.waiting) { // 等本機算好：這段時間不累計，算好了從停住的地方接著走
-      carry = 0
-      return
-    }
     const step = Math.floor(carry)
     if (!step) return
     carry -= step
-    setSec(state.sec + step, false)
+    setSec(state.sec + step)
     emit()
   }, TICK_MS)
 }
@@ -135,9 +108,7 @@ export function startDemo({ days = 31, day = 0, play = true } = {}) {
   state.enabled = true
   state.days = days
   state.day = Math.max(0, Math.min(days - 1, day))
-  state.sec = 0
-  state.slot = 0
-  state.waiting = null
+  setSec(0)
   state.playing = play
   held = !play
   play ? startTimer() : stopTimer()
@@ -149,7 +120,6 @@ export function stopDemo() {
   stopTimer()
   state.enabled = false
   state.playing = false
-  state.waiting = null
   held = false
   emit()
 }
@@ -167,7 +137,10 @@ export function atMonthEnd(s = state) {
     播完整個月停在月底時按繼續，從月初重播：原本照樣開始計時，下一格又碰到月底馬上停，看起來像按了沒反應 */
 export function togglePlay() {
   if (!state.enabled) return
-  if (!state.playing && atMonthEnd()) goTo(0, 0, true)
+  if (!state.playing && atMonthEnd()) {
+    state.day = 0
+    setSec(0)
+  }
   held = false
   state.playing = !state.playing
   state.playing ? startTimer() : stopTimer()
@@ -214,7 +187,8 @@ export function seekDemoDay(day) {
   const want = Math.round(day)
   const to = Math.max(0, Math.min(state.days - 1, want))
   if (to !== want && to === state.day) return
-  goTo(to, 0, true)
+  state.day = to
+  setSec(0)
   emit()
 }
 
@@ -233,7 +207,8 @@ export function setSpeed(speed) {
 
 /** 回到月初 00:00 重播 */
 export function restartDemo() {
-  goTo(0, 0, true)
+  state.day = 0
+  setSec(0)
   if (state.enabled && !state.playing) togglePlay()
   emit()
 }
@@ -255,7 +230,8 @@ export function secToDate(sec, base = nowTaipei()) {
   return d
 }
 
-function subscribe(fn) {
+/** 時鐘或開關有變就叫 fn（每 0.1 秒一次，fn 要夠輕） */
+export function subscribe(fn) {
   listeners.add(fn)
   return () => listeners.delete(fn)
 }
