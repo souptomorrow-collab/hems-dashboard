@@ -2,12 +2,14 @@ import { useEffect, useMemo, useState } from 'react'
 import Panel from './Panel'
 import EChart from './EChart'
 import { cached, getJson, fetchSchedules, fetchOperation, fetchPlans } from '../api/forecastData'
+import { useDemoRunSlots } from '../api/demoRuns.js'
 import { useScenario, useScenarioDays } from '../lib/scenario.js'
 import { useDemoClock, seekDemoSec } from '../lib/demoClock.js'
 import { nowTaipei } from '../lib/time.js'
 import { useTheme } from '../lib/theme.js'
 import { baseTooltip, valueYAxis, AXIS_TEXT, SPLIT_LINE } from '../lib/charts.js'
 import { useMediaQuery } from '../hooks/useMediaQuery.js'
+import { useDataRevision } from '../hooks/useDataRevision.js'
 import { COLORS, DEVICES } from '../lib/constants.js'
 import { simulateSlot } from '../lib/secControl.js'
 
@@ -78,22 +80,26 @@ export default function SecondReplay() {
     let on = true
     setData(null); setPlan(null); setOps(null); setPlans(null); setErr(null)
     cached(`realtime_${day}`, () => getJson(`realtime/${day}.json`))
-      .then((d) => {
-        if (!on) return
-        setData(d)
-        cached('schedule', fetchSchedules)
-          .then((s) => on && setPlan(s?.byDate?.[d.date] ?? null))
-          .catch(() => on && setPlan(null))
-        cached('operation', fetchOperation)
-          .then((o) => on && setOps(o?.byDate ?? {}))
-          .catch(() => on && setOps({}))
-        cached(`plans_${d.date}`, () => fetchPlans(d.date))
-          .then((p) => on && setPlans(p?.bySlot ?? null))
-          .catch(() => on && setPlans(null))
-      })
+      .then((d) => on && setData(d))
       .catch((e) => on && setErr(e.message))
     return () => { on = false }
   }, [day])
+  // 排程、實時紀錄、每格的計畫：展示模式重排這一天時，每算好幾格就換新的（不先清掉，畫面不閃）
+  const rev = useDataRevision()
+  const got = useDemoRunSlots(day)
+  useEffect(() => {
+    let on = true
+    cached('schedule', fetchSchedules)
+      .then((s) => on && setPlan(s?.byDate?.[day] ?? null))
+      .catch(() => on && setPlan(null))
+    cached('operation', fetchOperation)
+      .then((o) => on && setOps(o?.byDate ?? {}))
+      .catch(() => on && setOps({}))
+    cached(`plans_${day}`, () => fetchPlans(day))
+      .then((p) => on && setPlans(p?.bySlot ?? null))
+      .catch(() => on && setPlans(null))
+    return () => { on = false }
+  }, [day, rev, got])
 
   const op = ops?.[day] ?? null
   const prevOp = ops?.[prevDate(day)] ?? null

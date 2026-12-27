@@ -1966,6 +1966,9 @@ input[type="range"] { color-scheme: dark; }
   color: var(--text-muted); white-space: nowrap; }
 .watch-chip::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--text-dim); }
 .watch-chip.ok::before { background: var(--t-offpeak); }
+/* 展示模式正在重排：時鐘可能在等它，要看得清楚 */
+.watch-chip.busy { color: var(--text); font-weight: 600; }
+.watch-chip.busy::before { background: var(--accent); }
 .watch-chip.off { color: var(--t-peak); }
 .watch-chip.off::before { background: var(--t-peak); }
 .demo-bar .demo-idle, .demo-bar .demo-note { flex: 1 1 260px; min-width: 0; }

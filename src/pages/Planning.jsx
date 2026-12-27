@@ -161,9 +161,8 @@ export default function Planning() {
       // 預估時間：日前排程是用目前這一版設定排的，就用排程的（MILP 把設備和電池一起排）；
       // 還沒照這一版排（23:45 才排定）或沒有排程時，照建議的用建議時間、其他依電價估
       const stale = fromPlan && d.stamp && p.planStamp && p.planStamp !== d.stamp ? d.stamp : null
-      const estimated = Boolean(stale) || d.source === 'demo' // 展示模式送出的設定本來就不會拿去排，一律用網頁估
       const schedStarts = fromPlan ? startsFromRows(p.schedule) : null
-      let starts = fromPlan && !estimated ? schedStarts : estimateWithRec(c, p.price, recStarts)
+      let starts = fromPlan && !stale ? schedStarts : estimateWithRec(c, p.price, recStarts)
       // 還沒照這一版排，但設備時間和目前排程一樣：就用目前排程本身（電池也是 MILP 排的），不必用網頁估
       const usePlan = fromPlan && SHIFT_IDS.every((id) => (starts[id] ?? null) === (schedStarts[id] ?? null))
       if (usePlan) starts = schedStarts
@@ -181,7 +180,7 @@ export default function Planning() {
       setSchedule(rows)
       setPlan(cur)
       setComputing(false)
-      setPlanStale(demoOn ? null : stale) // 展示模式不會叫本機重排，不用等
+      setPlanStale(demoOn && d.source !== 'demo' ? null : stale) // 展示模式只重排展示時按過「重排」的日子，其他的不用等
     })()
     return () => { on = false }
   }, [season, reload, planDay, demoOn])
@@ -268,7 +267,7 @@ export default function Planning() {
 
   /** 重排：儲存條件（覆寫之前送出的）。23:45 以前可以一直改；23:45 截止時本機照最後一份設定排定隔日那一天。
       常駐排程＝隔日起每天都照這個排；明日排程＝只管隔日，後天照常駐排程。
-      展示模式只在這次展示套用，不存檔、不重算，原本的規劃不動（api/prefs.js） */
+      展示模式一樣在展示時鐘的 23:45 重排，但設定與結果都另外存，原本的規劃不動（api/demoRuns.js） */
   const submit = async () => {
     if (!cond || closed) return
     const c = cond
@@ -285,8 +284,7 @@ export default function Planning() {
         loaded.current = { ...loaded.current, cond: c, mode: m, starts, source: 'price', plan: planRef.current ?? loaded.current.plan }
       }
       setPlanStale(r.stamp ?? null)
-      if (r.saved === 'demo') setPrefsMsg(`已套用到 ${md(planDay)}，只在這次展示有效，不會改到原本的用電規劃。`)
-      else setPrefsMsg(m === 'standing'
+      setPrefsMsg(m === 'standing'
         ? `已儲存常駐排程：${md(planDay)} 起每天照這個排。今日 23:45 截止時排定，之前都可以再改。`
         : `已儲存明日排程：只排 ${md(planDay)}。今日 23:45 截止時排定，之前都可以再改。`)
     } else {
@@ -431,9 +429,8 @@ export default function Planning() {
     const d = Math.round((+a - +b) * 10) / 10
     return d === 0 ? '不變' : `${d > 0 ? '多' : '少'} ${Math.abs(d).toFixed(1)} ${unit}`
   }
-  const status = dirty ? (demoOn ? '還沒套用，按「重排」套用' : '還沒儲存，按「重排」儲存')
+  const status = dirty ? '還沒儲存，按「重排」儲存'
     : closed ? (waitHere ? '已截止，正在照這份規劃排定' : '已截止')
-    : demoOn ? '展示用，不會存檔'
     : `已儲存，今日 ${hm(PLAN_CUTOFF_SLOT)} 排定`
   const deltaText = bs && s
     ? `📝 和目前排程比：${devChanges.map((id) => `${nameOf(id)} ${startText(sched.starts[id])} → ${startText(est[id])}`).join('、')}；`

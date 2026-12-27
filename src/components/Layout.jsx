@@ -13,6 +13,7 @@ import { useScenario, useScenarioDays, setSeason, SEASONS, DEFAULT_SEASON } from
 import { getDemo, stopDemo, useDemoEnabled } from '../lib/demoClock.js'
 import { useAuth, logout } from '../lib/auth.js'
 import { clearDemoPrefs, pingDemo } from '../api/prefs.js'
+import { clearDemoRuns } from '../api/demoRuns.js'
 import {
   cached, refreshCached, fetchSchedules, fetchOperation, fetchWatcherStatus, SCHEDULES_REFRESHED, DATA_REFRESHED,
 } from '../api/forecastData.js'
@@ -83,7 +84,7 @@ export default function Layout() {
   // 網頁開著就每分鐘告訴本機的待命程式「有人在用」，它就會叫起、留著排程監看（在哪台電腦開網頁都一樣）。
   // 住戶在用電規劃按「重排」要有人重算，所以網頁開著就一直通知。
   // 一併告訴它現在的隔日、隔日的規劃截止了沒（換天、到 23:45 就馬上送）：截止時它照最後一份設定排定隔日。
-  // 展示模式只說「有人在用」、不給隔日：展示時鐘走到 23:45 也不重算，原本的用電規劃不會被展示改掉
+  // 展示模式只說「有人在用」、不給隔日：原本的用電規劃不會被展示改掉；展示的重排另外送（api/demoRuns.js）
   const { next: nextDay } = useScenarioDays()
   const cutoff = useCurrentSlot() >= PLAN_CUTOFF_SLOT
   useEffect(() => {
@@ -93,9 +94,11 @@ export default function Layout() {
     return () => clearInterval(id)
   }, [demoOn, demoOn ? null : nextDay, demoOn ? false : cutoff]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 關掉展示模式：展示時按「重排」送出的設定只留在記憶體，這時丟掉，畫面回到原本的規劃
+  // 關掉展示模式：展示時按「重排」送出的設定、重排的結果只留在記憶體，這時丟掉，畫面回到原本的規劃
   useEffect(() => {
-    if (!demoOn) clearDemoPrefs()
+    if (demoOn) return
+    clearDemoPrefs()
+    clearDemoRuns()
   }, [demoOn])
 
   // 使用者改了隔日設定，本機從隔日起逐日重算，算完一天就寫回資料庫一天。

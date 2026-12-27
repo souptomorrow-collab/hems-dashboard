@@ -20,8 +20,8 @@
      常駐排程（mode standing）從隔日起同一個月每天都用這份（standing），取代隔日以後的舊排法
    日前排程先排出預估時間，實時層每 15 分鐘重排，排到「現在開」才開機。條件的換算見 lib/deviceJobs.js。
 
-   展示模式不動原本的用電規劃（2026-12-27 定案）：展示時按「重排」只記在這個分頁的記憶體，
-   不寫雲端、不寫這台裝置，本機也不會重算；關掉展示模式就清掉。 */
+   展示模式和平常的用電規劃分開（2026-12-28 定案）：展示時按「重排」只記在這個分頁的記憶體，
+   不寫進原本的設定；展示時鐘走到 23:45 一樣會叫本機重排，結果另外存（demoRuns.js）。關掉展示模式就清掉。 */
 
 import { getDemo } from '../lib/demoClock.js'
 
@@ -84,18 +84,21 @@ function writeLocal(devices) {
   }
 }
 
-/** 展示模式裡送出的設定：[{ devices, from, mode }]。規則和雲端一樣：明日排程只管那天；
-    常駐排程從那天起同一個月每天都用，取代那天以後的舊排法 */
+/** 展示模式裡送出的設定：[{ devices, from, mode, stamp }]。規則和雲端一樣：明日排程只管那天；
+    常駐排程從那天起同一個月每天都用，取代那天以後的舊排法。stamp 是這份的版本，重排好的那天記著它 */
 let demoPrefs = []
+let demoCount = 0
 
 function saveDemo(devices, from, mode) {
   const kept = demoPrefs.filter((p) => (mode === 'standing'
     ? p.from.slice(0, 7) !== from.slice(0, 7) || p.from < from
     : p.mode !== 'day' || p.from !== from))
-  demoPrefs = [...kept, { devices, from, mode }]
+  const stamp = `demo-${++demoCount}`
+  demoPrefs = [...kept, { devices, from, mode, stamp }]
+  return stamp
 }
 
-const demoPrefsFor = (date) => demoPrefs.find((p) => p.mode === 'day' && p.from === date)
+export const demoPrefsFor = (date) => demoPrefs.find((p) => p.mode === 'day' && p.from === date)
   ?? demoPrefs.filter((p) => p.mode === 'standing' && p.from.slice(0, 7) === date.slice(0, 7) && p.from <= date).at(-1)
 
 /** 關掉展示模式：展示時送出的設定全部丟掉 */
@@ -103,7 +106,9 @@ export function clearDemoPrefs() {
   demoPrefs = []
 }
 
-async function call(path, init) {
+export const KEY_HEADERS = { 'Content-Type': 'application/json', 'X-Api-Key': KEY }
+
+export async function call(path, init) {
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS)
   try {
@@ -133,7 +138,7 @@ export async function loadPrefs(date = null) {
     const day = demo.mode === 'day'
     return {
       devices: demo.devices, from: day ? demo.from : null, mode: demo.mode, standingFrom: day ? null : demo.from,
-      source: 'demo', updatedAt: null, stamp: null, changedFrom: null,
+      source: 'demo', updatedAt: null, stamp: demo.stamp, changedFrom: null,
     }
   }
   if (API) {
@@ -159,8 +164,7 @@ export async function loadPrefs(date = null) {
     展示模式只記在記憶體（saved 是 'demo'），原本的規劃不動 */
 export async function savePrefs(devices, from = null, mode = 'day') {
   if (getDemo().enabled) {
-    if (from) saveDemo(devices, from, mode)
-    return { saved: 'demo', error: null, stamp: null, from }
+    return { saved: 'demo', error: null, stamp: from ? saveDemo(devices, from, mode) : null, from }
   }
   writeLocal(devices)
   if (!canSave) return { saved: 'local', error: null }
@@ -181,8 +185,8 @@ export async function savePrefs(devices, from = null, mode = 'day') {
 /** 網頁開著：告訴本機的待命程式（device_plan/scripts/demo_agent.py）有人在用，它會叫起排程監看；
     網頁每分鐘送一次，停了 30 分鐘它就把監看程式關掉。不管在哪一台電腦打開網頁都有效（這台電腦要開著、有跑待命程式）。
     nextDay＝網頁現在的隔日（月底沒有隔日、或在展示模式給 null）；closed＝隔日的規劃已過 23:45 截止：
-    排程監看在截止時照最後一份設定排定隔日（實務上每天只排隔日）。展示模式不給隔日，展示時鐘走到 23:45
-    才不會把資料庫裡原本的排程重算掉。回傳有沒有送成功 */
+    排程監看在截止時照最後一份設定排定隔日（實務上每天只排隔日）。展示模式不給隔日，才不會把資料庫裡原本的排程
+    重算掉；展示的重排另外送（demoRuns.js）。回傳有沒有送成功 */
 export async function pingDemo(nextDay = null, closed = false) {
   if (!canSave) return false
   try {

@@ -97,6 +97,9 @@ export const DICT = {
   '本機排程：待命中': 'Local scheduler: on standby',
   '本機排程：沒有在跑': 'Local scheduler: not running',
   '本機排程：重算中': 'Local scheduler: recomputing',
+  '正在排 {0} 的計畫…': 'Planning {0}…',
+  '正在重排 {0}（{1n}／{2n} 格）': 'Re-planning {0} ({1}/{2} slots)',
+  '本機沒有回應：{0} 照原本的排程': 'No reply from the local scheduler: {0} uses the original schedule',
   '本機排程：重算中（{0}）': 'Local scheduler: recomputing ({0})',
   '本機的 watch_prefs.py 在跑，{0n} 秒前回報': 'watch_prefs.py is running locally, last reported {0} s ago',
   '放程式的電腦開著、待命中：開展示模式（或按「啟動」）就會叫起排程監看，30 分鐘沒人展示會自己關掉':
@@ -252,11 +255,6 @@ export const DICT = {
     'Recurring plan saved: used every day from {0}. It is finalized at the 23:45 cutoff today; you can change it until then.',
   '已儲存明日排程：只排 {0}。今日 23:45 截止時排定，之前都可以再改。':
     'Next-day plan saved: for {0} only. It is finalized at the 23:45 cutoff today; you can change it until then.',
-  '已套用到 {0}，只在這次展示有效，不會改到原本的用電規劃。':
-    'Applied to {0} for this demo only. The original plan is not changed.',
-  '只在這次展示套用，不會改到原本的用電規劃': 'Applies to this demo only; the original plan is not changed',
-  '還沒套用，按「重排」套用': 'Not applied yet. Press "Reschedule" to apply',
-  '展示用，不會存檔': 'Demo only, not saved',
   '沒有送出：{0}': 'Not submitted: {0}',
   '指定 {0}　{1}～{2}': 'Set {0} {1}–{2}',
   '{0}要在 {1} 前跑完，改從 {2} 開始': '{0} must finish by {1}; moved to start at {2}',

@@ -253,10 +253,20 @@ export const DATA_REFRESHED = 'hems:data-refreshed'
 export async function refreshCached(key, loader) {
   const v = await loader()
   cache.set(key, Promise.resolve(v))
-  return v
+  return cached(key, loader)
+}
+
+/** 展示模式的重排結果（api/demoRuns.js）蓋在原本的資料上：overlay(快取鍵, 取原本那份的函式) → Promise。快取裡一直是原本的 */
+let overlay = null
+export function setOverlay(fn) {
+  overlay = fn
 }
 
 export function cached(key, loader) {
+  return overlay ? overlay(key, () => base(key, loader)) : base(key, loader)
+}
+
+function base(key, loader) {
   if (!cache.has(key)) {
     const p = loader().catch((e) => {
       // 失敗不永久留著壞值，但先記住一分鐘再重試（只刪自己這一筆，免得刪到之後重建的）
