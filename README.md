@@ -151,7 +151,7 @@ UI 會重現這個行為。在第 *s* 格時：
 展示模式不會動到原本的用電規劃：展示時在用電規劃按「重排」只在這次展示套用（留在分頁的記憶體，
 關掉展示模式就清掉），不寫雲端；展示時鐘走到 23:45 也不會叫本機重算。實際要改隔日的規劃，先關掉展示模式再按「重排」。
 
-簡報上的連結用 `https://souptomorrow-collab.github.io/hems-dashboard/?demo=1`：點開直接是管理員的主頁面（`src/lib/auth.js`），不用在台上登入，再按「展示模式」就開始。
+簡報上的連結用 `https://souptomorrow-collab.github.io/hems-dashboard/?demo=1`：點開一律是登入頁（`src/lib/auth.js`），已選好管理員、帳號密碼也帶好，按「登入」進主頁面，再按「展示模式」就開始。
 
 實作在 [`src/lib/demoClock.js`](src/lib/demoClock.js) 與
 [`src/components/DemoBar.jsx`](src/components/DemoBar.jsx)。

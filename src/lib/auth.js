@@ -49,22 +49,22 @@ function readSession() {
   return null
 }
 
-/** 簡報第 9 頁「現場操作」的連結帶 ?demo=1：點開就是管理員的主頁面，不用在台上登入。
-    登入頁本來就會帶入密碼、誰都進得來，這裡只是少按兩下；只在這個分頁有效，關掉就登出。
+/** 簡報第 9 頁「現場操作」的連結帶 ?demo=1：一律從登入頁開始（這台裝置有保持登入也一樣），並先選好管理員，
+    因為展示模式只有管理員看得到。只影響這次打開的頁面，不會把其他分頁或記住的登入清掉。
     讀完把 ?demo=1 從網址拿掉，之後按登出、重新整理都和平常一樣 */
 function openFromSlides() {
   try {
-    if (new URLSearchParams(location.search).get('demo') !== '1') return
+    if (new URLSearchParams(location.search).get('demo') !== '1') return false
     history.replaceState(null, '', location.pathname + location.hash)
-    const acc = ACCOUNTS.find((a) => a.role === 'admin')
-    sessionStorage.setItem(KEY, JSON.stringify({ username: acc.username, role: acc.role, expires: null }))
+    return true
   } catch {
-    // 非瀏覽器環境，或封鎖網站資料：照平常走登入頁
+    return false // 非瀏覽器環境：照平常走
   }
 }
 
-openFromSlides()
-let current = readSession()
+/** 這次是從簡報的連結打開的 */
+export const fromSlides = openFromSlides()
+let current = fromSlides ? null : readSession()
 
 function emit() {
   listeners.forEach((fn) => fn())

@@ -1,19 +1,22 @@
 import { useEffect, useState } from 'react'
-import { login, ACCOUNTS } from '../lib/auth.js'
+import { login, ACCOUNTS, fromSlides } from '../lib/auth.js'
 import { useTheme, toggleTheme } from '../lib/theme.js'
 import { useLang, toggleLang, t } from '../i18n/lang.js'
+
+const FIRST = (fromSlides && ACCOUNTS.find((a) => a.role === 'admin')) || ACCOUNTS[0]
 
 /**
  * 登入頁。
  * 分「住戶」「管理員」兩種角色，登入後看到的畫面不同（見 lib/auth.js）。
- * 展示時不用記帳密：選角色就帶入那個帳號的帳號密碼，按登入（或 Enter）即可；一打開先選住戶。
+ * 展示時不用記帳密：選角色就帶入那個帳號的帳號密碼，按登入（或 Enter）即可。
+ * 一打開先選住戶；從簡報的連結打開時先選管理員（展示模式只有管理員看得到）。
  * 這是前端檢查，只用來區分畫面，不是資安保護。
  */
 export default function Login() {
   const theme = useTheme()
   const lang = useLang()
-  const [username, setUsername] = useState(ACCOUNTS[0].username)
-  const [password, setPassword] = useState(ACCOUNTS[0].password)
+  const [username, setUsername] = useState(FIRST.username)
+  const [password, setPassword] = useState(FIRST.password)
   const [remember, setRemember] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
