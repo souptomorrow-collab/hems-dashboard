@@ -252,6 +252,11 @@ export const DICT = {
     'Recurring plan saved: used every day from {0}. It is finalized at the 23:45 cutoff today; you can change it until then.',
   '已儲存明日排程：只排 {0}。今日 23:45 截止時排定，之前都可以再改。':
     'Next-day plan saved: for {0} only. It is finalized at the 23:45 cutoff today; you can change it until then.',
+  '已套用到 {0}，只在這次展示有效，不會改到原本的用電規劃。':
+    'Applied to {0} for this demo only. The original plan is not changed.',
+  '只在這次展示套用，不會改到原本的用電規劃': 'Applies to this demo only; the original plan is not changed',
+  '還沒套用，按「重排」套用': 'Not applied yet. Press "Reschedule" to apply',
+  '展示用，不會存檔': 'Demo only, not saved',
   '沒有送出：{0}': 'Not submitted: {0}',
   '指定 {0}　{1}～{2}': 'Set {0} {1}–{2}',
   '{0}要在 {1} 前跑完，改從 {2} 開始': '{0} must finish by {1}; moved to start at {2}',

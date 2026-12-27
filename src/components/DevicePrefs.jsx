@@ -11,6 +11,7 @@ import { DEFAULT_RANGE, HARD_END, SHIFT_IDS, PLAN_CUTOFF_SLOT, durOf, hm, slotOf
    每台三種：系統決定（範圍沒改＝照建議，也可以自己設最早開始、最晚完成）／指定時間／不開。
    在下方甘特圖上拖動也是指定時間。改好按「重排」儲存（覆寫之前送出的），23:45 以前可以一直改；
    23:45 截止時本機照最後一份設定排定隔日。「復原更改」回到上次送出的條件。
+   展示模式（demo）按「重排」只在這次展示套用，不存檔，原本的用電規劃不動。
    隔日的規劃在今天 23:45 截止（日前排程在那時排定隔日）；截止到午夜之間整區鎖住，午夜後換成規劃下一天。
    條件、預估時間、建議時間都在上層（Planning），這裡只負責顯示與操作。 */
 
@@ -42,7 +43,7 @@ function TimeSelect({ id, value, onChange, from = 0, to = 96, label }) {
 /* recCost：三台都照建議的電費；curCost：目前排法的電費。mode：standing／day；busy＝載入或送出中；
    waiting＝已送出、本機還在照新設定重排；closed＝已過 23:45，隔日的規劃截止 */
 export default function DevicePrefs({
-  cond, est, rec, recCost, curCost, diffs = {}, date, closed = false, mode, onMode, dirty, busy, sending, waiting, msg,
+  cond, est, rec, recCost, curCost, diffs = {}, date, closed = false, demo = false, mode, onMode, dirty, busy, sending, waiting, msg,
   problems = [], onChange, onFollow, onAllOff, onAllRec, onUndo, onSubmit,
 }) {
   if (!cond) return null
@@ -69,8 +70,8 @@ export default function DevicePrefs({
           <button className="btn" onClick={onAllOff} disabled={lock || on === 0}>全部不開</button>
           <button className="btn" onClick={onAllRec} disabled={lock || allRec}>全部照建議排</button>
           <button className="btn" onClick={onUndo} disabled={busy || closed || !dirty}>↺ 復原更改</button>
-          <button className="btn primary" onClick={onSubmit} disabled={busy || closed || !dirty || !canSave || errors.length > 0}
-            title={closed ? `隔日的規劃已於 ${hm(PLAN_CUTOFF_SLOT)} 截止` : !canSave ? '未設定雲端金鑰' : errors.length ? '先修正標 ⛔ 的問題' : dirty ? '儲存這份規劃，今日 23:45 截止時排定' : '和已送出的相同'}>
+          <button className="btn primary" onClick={onSubmit} disabled={busy || closed || !dirty || (!demo && !canSave) || errors.length > 0}
+            title={closed ? `隔日的規劃已於 ${hm(PLAN_CUTOFF_SLOT)} 截止` : !demo && !canSave ? '未設定雲端金鑰' : errors.length ? '先修正標 ⛔ 的問題' : dirty ? (demo ? '只在這次展示套用，不會改到原本的用電規劃' : '儲存這份規劃，今日 23:45 截止時排定') : '和已送出的相同'}>
             {sending ? '送出中…' : '重排'}
           </button>
         </div>

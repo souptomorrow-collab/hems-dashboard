@@ -12,6 +12,7 @@
         只套用在電價相符的日子（週末不套用）
      7. 登入頁帶入的密碼和 auth.js 的雜湊對得上（改了密碼沒一起改，展示時會登不進去）
      8. 主頁面「實時控制（每秒）」逐秒重算的結果和實時運轉紀錄一致（控制公式改了沒一起改，就會對不上）
+     9. 展示模式按「重排」不碰原本的用電規劃：不連線、不寫這台裝置，關掉展示模式就清掉
    資料用 public/data 的快照（和網頁同一份），不需要連資料庫。有任何一項不過就回傳錯誤碼 1。
    ============================================================ */
 import { createHash } from 'node:crypto'
@@ -203,6 +204,36 @@ for (const [date, op] of Object.entries(ops)) {
 }
 check('每格電池平均功率、累計誤差和實時運轉紀錄一致', slots > 0 && maxKw < 0.02 && maxErr < 0.005,
   `${Object.keys(ops).length} 天 ${slots} 格，最大差 ${maxKw.toFixed(3)} kW、${maxErr.toFixed(4)} 度`)
+
+// ---- 9. 展示模式不動原本的用電規劃 ----
+console.log('\n[展示模式的用電規劃]')
+const { startDemo, stopDemo } = await lib('demoClock.js')
+const { savePrefs, loadPrefs, clearDemoPrefs } = await import(pathToFileURL(path.join(ROOT, 'src', 'api', 'prefs.js')).href)
+let touched = 0
+const realFetch = globalThis.fetch
+globalThis.fetch = async () => { touched++; throw new Error('不該連線') }
+Object.defineProperty(globalThis, 'localStorage',
+  { configurable: true, value: { getItem: () => null, setItem: () => { touched++ } } })
+const at = (d) => loadPrefs(d).then((p) => `${p.source}/${p.mode}/${Object.keys(p.devices).sort().join('+')}`)
+startDemo({ days: 31, day: 19, play: false })
+const plain = await at('2010-07-21')
+const sentDemo = await savePrefs({ washer: { enabled: true } }, '2010-07-21', 'standing')
+await savePrefs({ dryer: { enabled: true } }, '2010-07-22', 'day')
+const during = [await at('2010-07-20'), await at('2010-07-21'), await at('2010-07-22'), await at('2010-07-23'), await at('2010-01-23')]
+await savePrefs({ dishwasher: { enabled: true } }, '2010-07-21', 'standing') // 常駐排程取代那天以後的舊排法
+const replaced = [await at('2010-07-21'), await at('2010-07-22')]
+stopDemo()
+const off = await at('2010-07-21')
+clearDemoPrefs()
+startDemo({ days: 31, day: 19, play: false })
+const again = await at('2010-07-21')
+stopDemo()
+globalThis.fetch = realFetch
+check('展示模式送出不連線、不寫這台裝置', sentDemo.saved === 'demo' && touched === 0, `${touched} 次`)
+check('展示時看得到剛套用的設定（常駐每天、明日只管那天）',
+  during.join() === [plain, 'demo/standing/washer', 'demo/day/dryer', 'demo/standing/washer', plain].join()
+  && replaced.every((x) => x === 'demo/standing/dishwasher'))
+check('關掉展示模式就回到原本的設定', off === plain && again === plain, plain)
 
 console.log(failed ? `\n有 ${failed} 項沒有通過` : '\n全部通過')
 process.exit(failed ? 1 : 0)
