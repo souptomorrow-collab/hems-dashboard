@@ -268,7 +268,7 @@ export default function Layout() {
         <main className="content" id="main-content" tabIndex={-1}>
           {/* 展示模式是全站共用的虛擬時鐘，所以控制列放在版面層而不是單一頁面，每一頁都是同一條完整的 */}
           {admin && DEMO_PAGES.has(pathname) && (
-            <DemoBar keys={DEMO_KEY_PAGES.has(pathname)} startPaused={pathname === '/planning'} />
+            <DemoBar keys={DEMO_KEY_PAGES.has(pathname)} startPaused={pathname === '/planning' || pathname === '/history'} />
           )}
           <ErrorBoundary key={pathname}>
             <Outlet />

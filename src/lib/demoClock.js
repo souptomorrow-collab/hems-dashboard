@@ -47,7 +47,7 @@ let state = { enabled: false, playing: false, day: 0, days: 31, sec: 0, slot: 0,
 const listeners = new Set()
 let timer = null
 let carry = 0 // 不足 1 秒的餘數，換速度時不會跳動
-let held = false // 用電規劃頁先停住時間（離開就自動繼續）；自己按暫停的不算
+let held = false // 用電規劃、歷史紀錄頁先停住時間（離開就自動繼續）；自己按暫停的不算
 
 function emit() {
   state = { ...state } // useSyncExternalStore 靠參考變化判斷更新
@@ -102,7 +102,7 @@ export function getDemo() {
 }
 
 /** 開啟展示模式：從月內第 day 天（0 起）00:00 開始。days＝這個月有幾天；play＝要不要馬上開始播
-    （false＝在用電規劃頁開的，時間先停住，離開那頁就開始跑） */
+    （false＝在用電規劃、歷史紀錄頁開的，時間先停住，離開那頁就開始跑） */
 export function startDemo({ days = 31, day = 0, play = true } = {}) {
   state.enabled = true
   state.days = days
@@ -146,8 +146,8 @@ export function togglePlay() {
   emit()
 }
 
-/** 進用電規劃頁：播放中就先停住時間（調整時隔日才不會跟著換掉）。
-    lockSlot＝當天規劃截止的那一格：已經過了就先進到隔天 00:00，不然停在鎖住的時段，什麼都不能調 */
+/** 進用電規劃、歷史紀錄頁：播放中就先停住時間（調整時隔日、看紀錄時昨天才不會跟著換掉）。
+    用電規劃頁多給 lockSlot＝當天規劃截止的那一格：已經過了就先進到隔天 00:00，不然停在鎖住的時段，什麼都不能調 */
 export function holdDemo(lockSlot = SLOTS_PER_DAY) {
   if (!state.enabled || !state.playing) return
   if (state.slot >= lockSlot) seekDemoDay(state.day + 1)
@@ -157,7 +157,7 @@ export function holdDemo(lockSlot = SLOTS_PER_DAY) {
   emit()
 }
 
-/** 離開用電規劃頁：剛才是自動停住的就繼續播（自己按暫停的維持暫停） */
+/** 離開用電規劃、歷史紀錄頁：剛才是自動停住的就繼續播（自己按暫停的維持暫停） */
 export function releaseDemo() {
   if (!state.enabled || !held) return
   held = false

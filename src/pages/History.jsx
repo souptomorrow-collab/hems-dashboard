@@ -21,7 +21,7 @@ import Tile from '../components/Tile.jsx'
 import WeatherStrip from '../components/WeatherStrip.jsx'
 import { fetchDayActual, fetchDailyActual, fetchPlanVsActual, ymd, parseYmd, addDays } from '../api/client.js'
 import { useDataRevision } from '../hooks/useDataRevision.js'
-import { useDemoEnabled, useDemoSlot } from '../lib/demoClock.js'
+import { useDemoEnabled, useDemoSlot, holdDemo, releaseDemo } from '../lib/demoClock.js'
 import { useScenarioDays, SEASONS } from '../lib/scenario.js'
 import { useIsAdmin } from '../lib/auth.js'
 import { COLORS, DEVICE_COLORS, BATTERY, SLOTS_PER_DAY, slotToTime } from '../lib/constants.js'
@@ -97,6 +97,11 @@ function printInLight() {
 }
 
 export default function History() {
+  // 展示模式播放中進到這頁先停住時間：不然看到一半跨過半夜，「昨天」的數字會突然換掉；離開就自動繼續播
+  useEffect(() => {
+    holdDemo()
+    return releaseDemo
+  }, [])
   const demoOn = useDemoEnabled()
   const { today, next } = useScenarioDays() // 展示模式下跟著播放走；月底沒有隔日（next 是 null）
   // 展示時鐘的「今天」最多到月底那天，只列到昨天的話 7/31、1/31 永遠看不到，整月合計也少一天。

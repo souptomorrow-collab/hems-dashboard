@@ -43,8 +43,8 @@ const WATCH_URL = 'hems-watch://start'
 
 /* 每一頁都是同一條完整的控制列（2026-09-24 起；原本用電規劃、歷史紀錄、系統資訊是少了時段與倍速的精簡版）。
    keys：要不要接鍵盤快捷鍵——只有主頁面要（歷史紀錄的 ← → 是前後一天，兩個會打架）。
-   startPaused：在這頁按「展示模式」時先不播（用電規劃頁：拖甘特圖時隔日才不會跟著換掉）。
-   用電規劃頁進去時時間會先停住（Planning.jsx），離開那頁就自動繼續，不用按 ▶ */
+   startPaused：在這頁按「展示模式」時先不播（用電規劃頁：拖甘特圖時隔日才不會跟著換掉；歷史紀錄頁：看到一半不會換天）。
+   這兩頁進去時時間會先停住（Planning.jsx、History.jsx），離開就自動繼續，不用按 ▶ */
 export default function DemoBar({ keys = false, startPaused = false }) {
   const demo = useDemoClock()
   const speed = SPEEDS.find((s) => s.key === demo.speed) ?? SPEEDS[0]
